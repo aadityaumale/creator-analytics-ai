@@ -6,6 +6,8 @@ const STORAGE = {
   labels: "labelCache",
   apiKey: "claudeApiKey",
   settings: "settings",
+  transcripts: "transcripts",
+  promiseChecks: "promiseChecks",
 };
 
 const DEFAULT_SETTINGS = { analysisWindowDays: 90 };
@@ -29,6 +31,27 @@ async function loadSettings() {
 async function loadApiKey() {
   const stored = await chrome.storage.local.get(STORAGE.apiKey);
   return stored[STORAGE.apiKey] || null;
+}
+
+// Claude API prices in dollars per million tokens.
+// Source: Anthropic's pricing table (https://platform.claude.com/docs/en/about-claude/pricing),
+// as listed in Claude Code's Claude API reference, cached 2026-11-03.
+// Copied here on 2026-11-28. Update these numbers if Anthropic changes its prices.
+const PRICES = {
+  "claude-haiku-5-5": { input: 0.1, output: 0.5 }, // for prompts up to 100K tokens
+  "claude-sonnet-5-5": { input: 2, output: 10 },
+};
+
+function dollarsFor(model, inputTokens, outputTokens) {
+  const price = PRICES[model];
+  return (inputTokens * price.input + outputTokens * price.output) / 1_000_000;
+}
+
+// Shortens text to at most maxChars characters, ending with "…" if cut.
+function trimText(text, maxChars) {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (clean.length <= maxChars) return clean;
+  return clean.slice(0, maxChars - 1).trimEnd() + "…";
 }
 
 // Shows small amounts precisely, because labeling usually costs under a cent.

@@ -2,6 +2,7 @@
 
 const CLAUDE_API_URL = "https://api.anthropic.com/v1";
 const HAIKU_MODEL = "claude-haiku-5-5";
+const SONNET_MODEL = "claude-sonnet-5-5";
 const DEFAULT_RATE_LIMIT_WAIT_SECONDS = 20;
 const MAX_RATE_LIMIT_WAIT_SECONDS = 60;
 
@@ -9,25 +10,27 @@ const MAX_RATE_LIMIT_WAIT_SECONDS = 60;
 // It never contains the API key.
 class ClaudeError extends Error {}
 
-function claudeHeaders(apiKey) {
+// extraHeaders adds headers for one request, such as a beta feature.
+function claudeHeaders(apiKey, extraHeaders = {}) {
   return {
     "x-api-key": apiKey,
     "anthropic-version": "2023-06-01",
     "content-type": "application/json",
     "anthropic-dangerous-direct-browser-access": "true",
+    ...extraHeaders,
   };
 }
 
 // Sends one request and returns the reply as an object.
 // If the rate limit is hit (status 429), it waits and retries once.
 // onWait(seconds) is called before waiting, so the page can say so.
-async function claudeRequest(apiKey, path, { method = "GET", body, onWait } = {}) {
+async function claudeRequest(apiKey, path, { method = "GET", body, onWait, extraHeaders } = {}) {
   for (let attempt = 1; ; attempt++) {
     let response;
     try {
       response = await fetch(CLAUDE_API_URL + path, {
         method,
-        headers: claudeHeaders(apiKey),
+        headers: claudeHeaders(apiKey, extraHeaders),
         body: body === undefined ? undefined : JSON.stringify(body),
       });
     } catch {

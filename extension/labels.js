@@ -9,10 +9,6 @@ const LABEL_BATCH_SIZE = 25;
 const LABEL_MAX_TOKENS = 8000;
 const PROMISE_MAX_CHARS = 120;
 
-// Claude Haiku 5.5 prices in dollars per million tokens (prompts up to 100K tokens).
-const PRICE_PER_MILLION_INPUT = 0.1;
-const PRICE_PER_MILLION_OUTPUT = 0.5;
-
 // These lists are tuned for a tech news and commentary channel.
 // Every example title is invented. Never put real titles here.
 const CATEGORY_OPTIONS = [
@@ -127,13 +123,7 @@ function estimateLabelCost(videos) {
   let inputTokens = batches * 2500;
   for (const video of videos) inputTokens += Math.ceil((video.title.length + 40) / 3);
   const outputTokens = batches * 1500 + videos.length * 80;
-  return { batches, cost: dollarsFor(inputTokens, outputTokens) };
-}
-
-function dollarsFor(inputTokens, outputTokens) {
-  return (
-    (inputTokens * PRICE_PER_MILLION_INPUT + outputTokens * PRICE_PER_MILLION_OUTPUT) / 1_000_000
-  );
+  return { batches, cost: dollarsFor(LABEL_MODEL, inputTokens, outputTokens) };
 }
 
 // Returns the saved labels for a video, or null if there are none
@@ -144,12 +134,6 @@ function currentLabels(video, cache) {
     return null;
   }
   return entry;
-}
-
-function trimPromise(text) {
-  const clean = text.replace(/\s+/g, " ").trim();
-  if (clean.length <= PROMISE_MAX_CHARS) return clean;
-  return clean.slice(0, PROMISE_MAX_CHARS - 1).trimEnd() + "…";
 }
 
 // Checks Claude's reply and returns a Map from video ID to labels.
@@ -189,7 +173,7 @@ function readLabelReply(reply, batch) {
     if (!THEMES.includes(item.title_theme)) continue;
     if (!HOOKS.includes(item.hook_type)) continue;
     if (typeof item.promise !== "string") continue;
-    const promise = trimPromise(item.promise);
+    const promise = trimText(item.promise, PROMISE_MAX_CHARS);
     if (promise === "") continue;
 
     results.set(item.video_id, {
@@ -212,6 +196,6 @@ async function labelBatch(apiKey, batch, onWait) {
   const usage = reply.usage ?? {};
   return {
     labels: readLabelReply(reply, batch),
-    cost: dollarsFor(usage.input_tokens ?? 0, usage.output_tokens ?? 0),
+    cost: dollarsFor(LABEL_MODEL, usage.input_tokens ?? 0, usage.output_tokens ?? 0),
   };
 }

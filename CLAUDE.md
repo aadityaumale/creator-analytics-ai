@@ -11,7 +11,7 @@ A Chrome extension for my own YouTube channel. It takes video data from a YouTub
 ## Security and privacy (strict)
 - I enter the Claude API key on a settings page. Store it in `chrome.storage.local`. Never log or display the full key; show only its last 4 characters.
 - Never hardcode keys. Never commit keys, `.env` files, or real channel data.
-- The repo will be public later. The only data file to commit is a synthetic `sample_data.csv`. Never commit my real titles or analytics, including as examples in code, comments, or docs.
+- The repo will be public later. The only data file to commit is a synthetic `sample_data.csv`. Never commit my real titles, transcripts or analytics, including as examples in code, comments, or docs.
 - Before every commit, list the files being committed and flag anything that looks like data or a secret.
 
 ## Tech
@@ -28,14 +28,12 @@ A Chrome extension for my own YouTube channel. It takes video data from a YouTub
 - Ignore `Estimated revenue (USD)` completely: never store, display, or log it. Never log raw CSV text or rows.
 - Per video: average view duration = watch hours × 3600 / views. Average % viewed = that / duration × 100. Guard against divide-by-zero.
 - The CSV's date range must match the analysis window. Show a reminder about this on both the CSV upload and settings screens.
-- Transcripts: I paste them in. Save them in `chrome.storage.local`.
-- Promise check: no fixed top-20 limit. I choose which videos to check. Show the estimated Claude API cost before running it.
 
 ## Claude API
 - Call it directly from the extension. Headers: `x-api-key`, `anthropic-version: 2023-06-01`, `content-type: application/json`, `anthropic-dangerous-direct-browser-access: true`.
-- Title labeling: `claude-haiku-5-5`. Transcript promise check: `claude-sonnet-5-5`.
-- Use structured outputs (`output_config.format` with a `json_schema`), with enum fields for labels.
-- Schemas can't set min/max, so clamp numbers in code.
+- Title labeling: `claude-haiku-5-5`. Transcript promise check: `claude-sonnet-5-5`. Prices live in `extension/common.js`, with their source and date.
+- Use structured outputs (`output_config.format` with a `json_schema`), with enums for fixed choices.
+- Schemas can't set min/max or string lengths, so clamp numbers and trim strings in code.
 - Check `stop_reason` before parsing: a refusal or a `max_tokens` cutoff may not match the schema.
 - Find the reply by the `text` block type, not by position, because thinking blocks can come first.
 
@@ -45,6 +43,15 @@ A Chrome extension for my own YouTube channel. It takes video data from a YouTub
 - Cache labels in `chrome.storage.local`. A label is reused only if the video ID, title and `LABEL_LIST_VERSION` all match.
 - The enum lists in `extension/labels.js` are tuned for a tech news and commentary channel (privacy, policy, big-company decisions). Make them configurable later. Every list includes `other`.
 - Bump `LABEL_LIST_VERSION` whenever a list or its descriptions change. Examples in code use invented titles only.
+
+## Promise check
+- I choose which labeled videos to check and paste each transcript (from YouTube's "Show transcript"). No top-20 limit. Show the estimated cost (about 4 characters per token) before sending.
+- Store transcripts in `chrome.storage.local` by video ID. Clear data removes them. Never log transcript text.
+- Claude returns a verdict (`delivered`, `partly`, `not_delivered`), an exact evidence quote and a short explanation. Never ask Claude for a timestamp or percentage.
+- Effort `high`. Refusal fallback is opt-in on the API, and we opt in: `fallbacks: "default"` plus `anthropic-beta: server-side-fallback-2026-07-01` (`USE_REFUSAL_FALLBACK` in `promise.js`). Show which model answered if it wasn't Sonnet.
+- Find the quote in the transcript in code (case and whitespace normalized). Use the nearest timestamp before it, or its position as a % of the text. If it isn't found, say "quote not found"; never guess.
+- Flag "Most viewers leave before the payoff" when average % viewed is lower than the delivery point.
+- Cache results by video ID and a hash of the transcript; also redo them if the title or its promise changes.
 
 ## Scoring
 - Scores come from real YouTube data, never from Claude. Claude only labels titles and checks promises.
@@ -58,20 +65,7 @@ A Chrome extension for my own YouTube channel. It takes video data from a YouTub
 
 ## Later: Google OAuth and YouTube APIs
 Postponed because a Google account check blocked Google Cloud sign-in.
-
-### Google sign-in
-- Use `chrome.identity`, trying `getAuthToken` first.
-- My channel is a Brand Account. After sign-in, verify that `channels.list?mine=true` returns the right channel.
-- If it returns the wrong channel, switch to `launchWebAuthFlow`.
-
-### YouTube Data API v3
-- Used for the video list, `captions.list`, and `captions.download`.
-- `captions.download` needs the `youtube.force-ssl` scope and costs 200 quota units per call.
-- For API downloads only (not pasted transcripts), fetch transcripts for the top 20 videos only, ranked by views in the analysis window. Cache them in `chrome.storage.local` and check the cache before downloading.
-- Quota safety: test `captions.download` on one video before fetching more.
-- If auto-generated captions can't be downloaded, fall back to letting me paste a transcript.
-
-### YouTube Analytics API v2
-- Per video: `views`, `averageViewDuration`, `averageViewPercentage`.
-- Also try `videoThumbnailImpressions` and `videoThumbnailImpressionsClickRate`.
-- If those two fail, fall back to the Studio CSV upload for CTR.
+- Sign-in: `chrome.identity`, trying `getAuthToken` first. My channel is a Brand Account, so verify that `channels.list?mine=true` returns the right channel; if not, switch to `launchWebAuthFlow`.
+- YouTube Data API v3: video list, `captions.list` and `captions.download` (needs `youtube.force-ssl`; 200 quota units per call). Test one download before fetching more.
+- API transcript downloads only (not pasted ones): top 20 videos by views in the analysis window, cached in `chrome.storage.local`. If auto-generated captions can't be downloaded, fall back to pasting.
+- YouTube Analytics API v2: per-video `views`, `averageViewDuration`, `averageViewPercentage`. Also try `videoThumbnailImpressions` and `videoThumbnailImpressionsClickRate`; if they fail, use the Studio CSV for CTR.

@@ -1,7 +1,7 @@
 // Code for the dashboard page: upload, show, sort, label, score and clear.
 // CSV reading is in csv.js, Claude requests are in claude.js, the
-// label lists and reply checks are in labels.js, and the score
-// calculations are in scores.js.
+// label lists and reply checks are in labels.js, the score
+// calculations are in scores.js, and the promise check is in promise.js.
 
 const IMPRESSION_FLOOR = 500;
 const TEXT_COLUMNS = new Set(["title", "category", "title_theme", "hook_type", "promise"]);
@@ -30,6 +30,27 @@ const scoreRows = document.getElementById("score-rows");
 const filterBar = document.getElementById("filter-bar");
 const filterText = document.getElementById("filter-text");
 const showAllButton = document.getElementById("show-all-button");
+const promiseDialog = document.getElementById("promise-dialog");
+const promiseVideoTitle = document.getElementById("promise-video-title");
+const promiseLabel = document.getElementById("promise-label");
+const promiseResult = document.getElementById("promise-result");
+const transcriptInput = document.getElementById("transcript-input");
+const promiseEstimate = document.getElementById("promise-estimate");
+const promiseStatus = document.getElementById("promise-status");
+const promiseError = document.getElementById("promise-error");
+const promiseCheckButton = document.getElementById("promise-check-button");
+const promiseCloseButton = document.getElementById("promise-close-button");
+
+const VERDICT_NAMES = {
+  delivered: "Delivered",
+  partly: "Partly delivered",
+  not_delivered: "Not delivered",
+};
+
+let transcripts = {}; // video ID -> { text, hash }
+let promiseChecks = {}; // video ID -> saved promise check result
+let dialogVideoId = null; // the video shown in the promise panel
+let checkingVideoId = null; // the video being checked right now, if any
 
 let savedData = null; // { fileName, videos }
 let groupBy = "title_theme";
@@ -137,6 +158,7 @@ function render() {
     addCell(row, formatLabel(video.title_theme));
     addCell(row, formatLabel(video.hook_type));
     addCell(row, video.promise ?? "—", "wrap");
+    addPromiseCell(row, video);
 
     videoRows.append(row);
   }
@@ -229,6 +251,88 @@ function barCell(difference, scale) {
   return cell;
 }
 
+// Returns the saved promise check for a video, or null if there is none or
+// it's out of date (the transcript, title or title promise changed).
+function currentPromiseCheck(video) {
+  const labels = currentLabels(video, labelCache);
+  const check = promiseChecks[video.id];
+  const transcript = transcripts[video.id];
+  if (!labels || !check || !transcript) return null;
+  if (
+    check.transcriptHash !== transcript.hash ||
+    check.title !== video.title ||
+    check.promise !== labels.promise
+  ) {
+    return null;
+  }
+  return check;
+}
+
+// Turns a promise check into a short line of text, plus a warning flag if needed.
+function describePromiseCheck(check, video) {
+  const name = VERDICT_NAMES[check.verdict];
+  if (check.verdict === "not_delivered") return { text: name, flag: null };
+  if (!check.quoteGiven) return { text: `${name} (no quote given)`, flag: null };
+  if (!check.location) return { text: `${name} (quote not found)`, flag: null };
+
+  const point = deliveryPoint(check.location, video.duration);
+  let text;
+  if (point.seconds !== null) {
+    text = `${name} at ${formatTimestamp(point.seconds)}`;
+    if (point.percent !== null) text += ` (~${Math.round(point.percent)}% in)`;
+  } else {
+    text = `${name} at ~${Math.round(point.percent)}% of the transcript`;
+  }
+
+  let flag = null;
+  if (point.percent !== null && point.percent > 100) {
+    flag = "This timestamp is after the video's end. Is this the right transcript?";
+  } else if (
+    point.percent !== null &&
+    video.avgPercentViewed !== null &&
+    video.avgPercentViewed < point.percent
+  ) {
+    flag =
+      "Most viewers leave before the payoff " +
+      `(average ${video.avgPercentViewed.toFixed(1)}% viewed, payoff at ~${Math.round(point.percent)}%)`;
+  }
+  return { text, flag };
+}
+
+// The "Promise" column: the result (if any) and a button for the panel.
+// Only labeled videos can be checked, because the check needs the title promise.
+function addPromiseCell(row, video) {
+  const cell = document.createElement("td");
+  cell.className = "wrap";
+  if (video.promise === null) {
+    cell.textContent = "—";
+    row.append(cell);
+    return;
+  }
+
+  const check = currentPromiseCheck(video);
+  if (check) {
+    const { text, flag } = describePromiseCheck(check, video);
+    const line = document.createElement("div");
+    line.textContent = text;
+    cell.append(line);
+    if (flag) {
+      const flagLine = document.createElement("div");
+      flagLine.className = "payoff-flag";
+      flagLine.textContent = flag;
+      cell.append(flagLine);
+    }
+  }
+
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "btn btn-secondary btn-small";
+  button.textContent = check ? "Details" : "Check promise";
+  button.addEventListener("click", () => openPromiseDialog(video.id));
+  cell.append(button);
+  row.append(cell);
+}
+
 // textContent shows text exactly as written, so a title can never run as code.
 function addCell(row, text, className) {
   const cell = document.createElement("td");
@@ -272,11 +376,18 @@ csvInput.addEventListener("change", async () => {
 });
 
 clearButton.addEventListener("click", async () => {
-  // Removes the video data and the labels, which contain your titles.
-  // The API key and settings stay.
-  await chrome.storage.local.remove([STORAGE.videoData, STORAGE.labels]);
+  // Removes the video data, labels, transcripts and promise checks,
+  // which all contain your channel's data. The API key and settings stay.
+  await chrome.storage.local.remove([
+    STORAGE.videoData,
+    STORAGE.labels,
+    STORAGE.transcripts,
+    STORAGE.promiseChecks,
+  ]);
   savedData = null;
   labelCache = {};
+  transcripts = {};
+  promiseChecks = {};
   filter = null;
   showMessage(errorMessage, "");
   resetLabelMessages();
@@ -393,6 +504,153 @@ showAllButton.addEventListener("click", () => {
   render();
 });
 
+// The video in the promise panel, with its labels.
+function dialogVideo() {
+  const video = savedData?.videos.find((v) => v.id === dialogVideoId);
+  return video ? withLabels(video) : null;
+}
+
+function openPromiseDialog(videoId) {
+  dialogVideoId = videoId;
+  const video = dialogVideo();
+  promiseVideoTitle.textContent = video.title;
+  promiseLabel.textContent = video.promise;
+  transcriptInput.value = transcripts[videoId]?.text ?? "";
+  showMessage(promiseStatus, checkingVideoId === videoId ? "Checking…" : "");
+  showMessage(promiseError, "");
+  showPromiseResult();
+  updatePromiseEstimate();
+  promiseDialog.showModal();
+}
+
+// Shows the saved result in the panel, if there is a current one.
+function showPromiseResult() {
+  const video = dialogVideo();
+  const check = video ? currentPromiseCheck(video) : null;
+  promiseResult.replaceChildren();
+  promiseResult.hidden = check === null;
+  if (!check) return;
+
+  const { text, flag } = describePromiseCheck(check, video);
+  const addLine = (label, value, className) => {
+    const p = document.createElement("p");
+    if (className) p.className = className;
+    if (label) {
+      const strong = document.createElement("strong");
+      strong.textContent = `${label} `;
+      p.append(strong);
+    }
+    p.append(value);
+    promiseResult.append(p);
+  };
+  addLine("Result:", text);
+  if (flag) addLine("", flag, "payoff-flag");
+  if (check.quoteGiven) addLine("Quote:", `“${check.evidenceQuote}”`);
+  addLine("Why:", check.explanation);
+  if (check.answeredBy !== PROMISE_MODEL) {
+    addLine("Note:", `Answered by ${check.answeredBy} because Claude Sonnet 5.5 declined.`);
+  }
+}
+
+// Shows the estimated cost for the transcript in the box. Nothing is sent.
+function updatePromiseEstimate() {
+  const video = dialogVideo();
+  if (!video) return;
+  const raw = transcriptInput.value.trim();
+  promiseCheckButton.disabled = true;
+
+  if (raw === "") {
+    promiseEstimate.textContent = "Paste a transcript to see the estimated cost.";
+    return;
+  }
+  if (currentPromiseCheck(video) && transcripts[video.id]?.text === raw) {
+    promiseEstimate.textContent =
+      "This transcript was already checked, so there's nothing to send. Change the transcript to check again.";
+    return;
+  }
+
+  const transcript = parseTranscript(raw);
+  const { inputTokens, cost } = estimatePromiseCost(video.title, video.promise, transcript.text);
+  promiseEstimate.textContent =
+    `Estimated cost: about ${formatDollars(cost)} ` +
+    `(about ${inputTokens.toLocaleString("en-US")} tokens sent to Claude Sonnet 5.5, plus its reply). ` +
+    (transcript.hasTimestamps
+      ? "Timestamps found."
+      : "No timestamps found, so the payoff point will be estimated from the quote's position in the text.");
+  promiseCheckButton.disabled = checkingVideoId !== null;
+}
+
+transcriptInput.addEventListener("input", updatePromiseEstimate);
+
+promiseCloseButton.addEventListener("click", () => promiseDialog.close());
+
+// True if the panel is open and showing this video. A check can finish
+// after the panel was closed or switched to another video.
+function panelShows(videoId) {
+  return promiseDialog.open && dialogVideoId === videoId;
+}
+
+promiseCheckButton.addEventListener("click", async () => {
+  const id = dialogVideoId;
+  const video = dialogVideo();
+  if (!video || video.promise === null || checkingVideoId !== null) return;
+  const raw = transcriptInput.value.trim();
+  showMessage(promiseStatus, "");
+  showMessage(promiseError, "");
+
+  const apiKey = await loadApiKey();
+  if (!apiKey) {
+    showMessage(promiseError, "Add your Claude API key on the Settings page first.");
+    return;
+  }
+  if (parseTranscript(raw).text === "") {
+    showMessage(promiseError, "No transcript text found. Paste the text from YouTube's transcript panel.");
+    return;
+  }
+
+  // The same transcript is never checked twice.
+  const hash = await hashText(raw);
+  const existing = currentPromiseCheck(video);
+  if (existing && existing.transcriptHash === hash) {
+    showMessage(promiseStatus, "This transcript was already checked. Nothing was sent.");
+    return;
+  }
+
+  checkingVideoId = id;
+  setBusy(true);
+  promiseCheckButton.disabled = true;
+  transcriptInput.readOnly = true;
+  showMessage(promiseStatus, "Checking… This can take a minute.");
+
+  try {
+    transcripts[id] = { text: raw, hash };
+    await chrome.storage.local.set({ [STORAGE.transcripts]: transcripts });
+
+    const { result, cost } = await checkPromise(apiKey, video.title, video.promise, raw, (seconds) => {
+      if (panelShows(id)) {
+        showMessage(promiseStatus, `Rate limit reached. Waiting ${seconds} seconds, then retrying once…`);
+      }
+    });
+    promiseChecks[id] = { ...result, transcriptHash: hash, title: video.title, promise: video.promise };
+    await chrome.storage.local.set({ [STORAGE.promiseChecks]: promiseChecks });
+    if (panelShows(id)) showMessage(promiseStatus, `Done. Actual cost: ${formatDollars(cost)}.`);
+  } catch (error) {
+    if (panelShows(id)) {
+      showMessage(promiseStatus, "");
+      showMessage(promiseError, error.message);
+    }
+  } finally {
+    checkingVideoId = null;
+    setBusy(false);
+    transcriptInput.readOnly = false;
+    render();
+    if (panelShows(id)) {
+      showPromiseResult();
+      updatePromiseEstimate();
+    }
+  }
+});
+
 async function showWindowDays() {
   const settings = await loadSettings();
   windowDays.textContent = settings.analysisWindowDays;
@@ -406,9 +664,16 @@ chrome.storage.onChanged.addListener((changes, area) => {
 // When the page opens, load whatever was saved last time.
 async function loadSavedData() {
   try {
-    const stored = await chrome.storage.local.get([STORAGE.videoData, STORAGE.labels]);
+    const stored = await chrome.storage.local.get([
+      STORAGE.videoData,
+      STORAGE.labels,
+      STORAGE.transcripts,
+      STORAGE.promiseChecks,
+    ]);
     savedData = stored[STORAGE.videoData] ?? null;
     labelCache = stored[STORAGE.labels] ?? {};
+    transcripts = stored[STORAGE.transcripts] ?? {};
+    promiseChecks = stored[STORAGE.promiseChecks] ?? {};
     await showWindowDays();
     render();
   } catch (error) {

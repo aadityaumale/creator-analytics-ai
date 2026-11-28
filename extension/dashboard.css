@@ -223,6 +223,46 @@ th button {
   background: #d1700a;
 }
 
+.btn-small {
+  margin-top: 4px;
+  padding: 4px 10px;
+  font-size: 0.9rem;
+}
+
+.payoff-flag {
+  margin: 4px 0;
+  font-weight: 600;
+  color: #b3261e;
+}
+
+/* The promise check panel. */
+dialog {
+  width: min(720px, calc(100% - 32px));
+  padding: 20px 24px;
+  border: 1px solid #d8dce2;
+  border-radius: 8px;
+}
+
+dialog::backdrop {
+  background: rgba(31, 35, 40, 0.45);
+}
+
+dialog textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 0.9rem;
+  border: 1px solid #c4c9d0;
+  border-radius: 6px;
+}
+
+.promise-result {
+  padding: 4px 14px;
+  background: #f0f4fb;
+  border-radius: 6px;
+}
+
 .filter-bar {
   display: flex;
   align-items: center;

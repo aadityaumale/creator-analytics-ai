@@ -107,7 +107,8 @@
               <th data-key="category"><button type="button">Category</button></th>
               <th data-key="title_theme"><button type="button">Theme</button></th>
               <th data-key="hook_type"><button type="button">Hook</button></th>
-              <th data-key="promise"><button type="button">Promise</button></th>
+              <th data-key="promise"><button type="button">Title promise</button></th>
+              <th>Promise</th>
             </tr>
           </thead>
           <tbody id="video-rows"></tbody>
@@ -115,11 +116,34 @@
       </div>
     </section>
   </main>
+
+  <dialog id="promise-dialog" aria-labelledby="promise-heading">
+    <h2 id="promise-heading">Check promise</h2>
+    <p><strong>Title:</strong> <span id="promise-video-title"></span></p>
+    <p><strong>Title promise:</strong> <span id="promise-label"></span></p>
+    <div id="promise-result" class="promise-result" hidden></div>
+    <label for="transcript-input"><strong>Transcript</strong></label>
+    <p class="note">
+      On YouTube, open the video, click <strong>Show transcript</strong> below the
+      description, select all the text in the transcript panel, then copy and paste it here.
+      Keep the timestamps: they show where the payoff happens.
+    </p>
+    <textarea id="transcript-input" rows="12" spellcheck="false"></textarea>
+    <p id="promise-estimate" class="note"></p>
+    <p id="promise-status" role="status" hidden></p>
+    <p id="promise-error" class="error" role="alert" hidden></p>
+    <div class="actions">
+      <button type="button" id="promise-check-button" class="btn">Check promise</button>
+      <button type="button" id="promise-close-button" class="btn btn-secondary">Close</button>
+    </div>
+  </dialog>
+
   <script src="common.js"></script>
   <script src="csv.js"></script>
   <script src="claude.js"></script>
   <script src="labels.js"></script>
   <script src="scores.js"></script>
+  <script src="promise.js"></script>
   <script src="dashboard.js"></script>
 </body>
 </html>
