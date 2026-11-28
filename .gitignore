@@ -1,0 +1,16 @@
+# Private data: never upload
+data/
+*.csv
+!sample_data.csv
+
+# Secrets and API keys
+.env
+.env.*
+config.local.js
+*.pem
+
+# Junk
+node_modules/
+__pycache__/
+.DS_Store
+Thumbs.db
