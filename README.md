@@ -102,7 +102,7 @@ Labeling a few dozen titles costs well under one cent. A promise check costs a f
 - Plain JavaScript, HTML and CSS, with no build step or frameworks
 - Chrome Manifest V3
 - Claude API (Claude Haiku 5.5 for labeling, Claude Sonnet 5.5 for promise checks)
-- Developed with [Claude Code](https://claude.com/claude-code)
+- Assistance from [Claude Code](https://claude.com/claude-code)
 
 ## License
 
