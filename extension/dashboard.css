@@ -149,6 +149,90 @@ th button {
   cursor: pointer;
 }
 
+.scores-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.scores-header select {
+  margin-left: 6px;
+  padding: 6px 8px;
+  font: inherit;
+  border: 1px solid #c4c9d0;
+  border-radius: 6px;
+}
+
+.scores-table tr.channel-row td {
+  font-weight: 600;
+  background: #f0f4fb;
+}
+
+.scores-table tr.selected td {
+  background: #e3ecfb;
+}
+
+.group-button {
+  padding: 0;
+  font: inherit;
+  color: #1a63d8;
+  text-decoration: underline;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.group-button[aria-pressed="true"] {
+  font-weight: 600;
+}
+
+/* The CTR difference bar. The center line is the channel average. */
+.bar-track {
+  position: relative;
+  width: 160px;
+  height: 14px;
+  background: #eef0f3;
+  border-radius: 3px;
+}
+
+.bar-track::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  left: calc(50% - 1px);
+  width: 2px;
+  background: #57606a;
+}
+
+.bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.bar.above {
+  left: 50%;
+  background: #1a7f37;
+}
+
+.bar.below {
+  right: 50%;
+  background: #d1700a;
+}
+
+.filter-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 4px 16px;
+  background: #e3ecfb;
+  border-radius: 8px;
+}
+
 th[aria-sort="ascending"] button::after {
   content: " ▲";
 }

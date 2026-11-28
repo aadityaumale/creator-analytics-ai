@@ -46,12 +46,56 @@
       <p id="label-status" role="status" hidden></p>
       <p id="label-error" class="error" role="alert" hidden></p>
 
+      <section class="card" aria-labelledby="scores-heading">
+        <div class="scores-header">
+          <h2 id="scores-heading">Scores</h2>
+          <label>
+            Group by
+            <select id="group-by">
+              <option value="title_theme">Theme</option>
+              <option value="hook_type">Hook</option>
+              <option value="category">Category</option>
+            </select>
+          </label>
+        </div>
+        <p id="scores-empty" class="note" hidden>Label titles to see scores.</p>
+        <div id="scores-wrap" class="table-wrap">
+          <table class="scores-table">
+            <thead>
+              <tr>
+                <th>Group</th>
+                <th class="number">Videos</th>
+                <th class="number">Impressions</th>
+                <th class="number">CTR</th>
+                <th class="number">CTR vs channel</th>
+                <th>CTR difference</th>
+                <th class="number">Avg % viewed</th>
+                <th class="number">Viewed vs channel</th>
+                <th>Flags</th>
+              </tr>
+            </thead>
+            <tbody id="score-rows"></tbody>
+          </table>
+        </div>
+        <p class="note">
+          <strong>Descriptive only: differences are patterns in your data, not proof that the title caused them.</strong>
+        </p>
+        <p class="note">
+          Only videos with at least 500 impressions count, and the channel average uses
+          labeled videos only. Click a group to show its videos in the table below.
+        </p>
+      </section>
+
+      <div id="filter-bar" class="filter-bar" hidden>
+        <p id="filter-text"></p>
+        <button type="button" id="show-all-button" class="btn btn-secondary">Show all</button>
+      </div>
       <p class="note">
         Grey rows have fewer than 500 impressions (or none listed) and aren't labeled.
         Click a column heading to sort. Clear data also removes saved labels.
       </p>
       <div class="table-wrap">
-        <table>
+        <table id="video-table">
           <thead>
             <tr>
               <th data-key="title"><button type="button">Title</button></th>
@@ -75,6 +119,7 @@
   <script src="csv.js"></script>
   <script src="claude.js"></script>
   <script src="labels.js"></script>
+  <script src="scores.js"></script>
   <script src="dashboard.js"></script>
 </body>
 </html>

@@ -48,11 +48,13 @@ A Chrome extension for my own YouTube channel. It takes video data from a YouTub
 
 ## Scoring
 - Scores come from real YouTube data, never from Claude. Claude only labels titles and checks promises.
-- Compare each theme's pooled CTR and retention with the channel average.
+- Compare each group's (theme, hook type or category) pooled CTR and retention with the channel average, as a relative difference.
 - Pooled means weighted by volume (CTR by impressions, retention by views), not a plain average of per-video percentages.
 - Analysis window: the last 90 days by default, configurable on the settings page.
 - Impression floor: 500 impressions in the analysis window. Videos below it are excluded from theme scores and the channel average (both CTR and retention), but still listed.
-- Low confidence: flag a theme with fewer than 3 videos that meet the floor.
+- The channel average uses labeled videos only. Unlabeled videos form their own "unlabeled" group.
+- Flags, shown as text: "Low confidence" if a group has fewer than 3 videos that meet the floor; "Driven by one video" if one video has over 50% of its impressions (also checked for the channel average).
+- Scores are descriptive only. No significance tests for now: impressions aren't independent trials (one video's impressions share a title, thumbnail and algorithm push), so a z-test on pooled impressions would overstate certainty. Video-level tests can come later.
 
 ## Later: Google OAuth and YouTube APIs
 Postponed because a Google account check blocked Google Cloud sign-in.

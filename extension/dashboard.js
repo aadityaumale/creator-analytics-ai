@@ -1,9 +1,12 @@
-// Code for the dashboard page: upload, show, sort, label and clear.
-// CSV reading is in csv.js, Claude requests are in claude.js, and the
-// label lists and reply checks are in labels.js.
+// Code for the dashboard page: upload, show, sort, label, score and clear.
+// CSV reading is in csv.js, Claude requests are in claude.js, the
+// label lists and reply checks are in labels.js, and the score
+// calculations are in scores.js.
 
 const IMPRESSION_FLOOR = 500;
 const TEXT_COLUMNS = new Set(["title", "category", "title_theme", "hook_type", "promise"]);
+const GROUP_NAMES = { title_theme: "theme", hook_type: "hook", category: "category" };
+const MIN_BAR_SCALE = 10; // the bars' full width is at least ±10%
 
 const csvInput = document.getElementById("csv-input");
 const errorMessage = document.getElementById("error-message");
@@ -20,8 +23,17 @@ const labelCancel = document.getElementById("label-cancel");
 const labelStatus = document.getElementById("label-status");
 const labelError = document.getElementById("label-error");
 const headerCells = document.querySelectorAll("th[data-key]");
+const groupBySelect = document.getElementById("group-by");
+const scoresEmpty = document.getElementById("scores-empty");
+const scoresWrap = document.getElementById("scores-wrap");
+const scoreRows = document.getElementById("score-rows");
+const filterBar = document.getElementById("filter-bar");
+const filterText = document.getElementById("filter-text");
+const showAllButton = document.getElementById("show-all-button");
 
 let savedData = null; // { fileName, videos }
+let groupBy = "title_theme";
+let filter = null; // { key, value } when the table shows one group only
 let labelCache = {}; // video ID -> { title, listVersion, category, title_theme, hook_type, promise }
 let pendingRun = null; // { apiKey, videos } waiting for "Start labeling"
 let sortKey = "views";
@@ -32,8 +44,20 @@ function formatNumber(value) {
   return value === null ? "—" : value.toLocaleString("en-US");
 }
 
-function formatPercent(value) {
-  return value === null ? "—" : `${value.toFixed(1)}%`;
+function formatPercent(value, decimals = 1) {
+  return value === null ? "—" : `${value.toFixed(decimals)}%`;
+}
+
+// Shows a relative difference such as "+18% vs channel" or "−7% vs channel".
+function formatDifference(value) {
+  if (value === null || value === undefined) return "—";
+  const rounded = Math.round(value);
+  const sign = rounded > 0 ? "+" : rounded < 0 ? "−" : "±";
+  return `${sign}${Math.abs(rounded)}% vs channel`;
+}
+
+function groupName(value) {
+  return value === null ? "unlabeled" : formatLabel(value);
 }
 
 // Shows "win_for_users" as "win for users".
@@ -84,7 +108,22 @@ function render() {
     `${videos.length - eligible.length} below the ${IMPRESSION_FLOOR}-impression floor. ` +
     `${labeled} of ${eligible.length} labeled.`;
 
-  for (const video of sortRows(videos.map(withLabels))) {
+  const allRows = videos.map(withLabels);
+  renderScores(allRows.filter((video) => !isBelowFloor(video)));
+
+  // When a group is selected, show only its videos (all at or above the floor).
+  let shownRows = allRows;
+  filterBar.hidden = filter === null;
+  if (filter) {
+    shownRows = allRows.filter(
+      (video) => !isBelowFloor(video) && video[filter.key] === filter.value
+    );
+    filterText.textContent =
+      `Showing ${plural(shownRows.length, "video")} with ` +
+      `${GROUP_NAMES[filter.key]}: ${groupName(filter.value)}.`;
+  }
+
+  for (const video of sortRows(shownRows)) {
     const row = document.createElement("tr");
     if (isBelowFloor(video)) row.className = "below-floor";
 
@@ -110,6 +149,84 @@ function render() {
       cell.removeAttribute("aria-sort");
     }
   }
+}
+
+// eligibleRows: videos at or above the floor, with their labels.
+function renderScores(eligibleRows) {
+  const { channel, groups } = buildScores(eligibleRows, groupBy);
+  const hasLabels = channel.count > 0;
+  scoresEmpty.hidden = hasLabels;
+  scoresWrap.hidden = !hasLabels;
+  scoreRows.replaceChildren();
+  if (!hasLabels) return;
+
+  // The longest bar sets the scale, so every bar fits.
+  const scale = Math.max(MIN_BAR_SCALE, ...groups.map((group) => Math.abs(group.ctrVsChannel ?? 0)));
+
+  scoreRows.append(scoreRow(channel, scale, null));
+  for (const group of groups) scoreRows.append(scoreRow(group, scale, group));
+}
+
+// group is null for the channel average row.
+function scoreRow(stats, scale, group) {
+  const row = document.createElement("tr");
+  const nameCell = document.createElement("td");
+
+  if (group === null) {
+    row.className = "channel-row";
+    nameCell.textContent = "Channel average";
+  } else {
+    const selected = filter?.key === groupBy && filter.value === group.value;
+    if (selected) row.className = "selected";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "group-button";
+    button.textContent = groupName(group.value);
+    button.setAttribute("aria-pressed", String(selected));
+    button.addEventListener("click", () => {
+      filter = { key: groupBy, value: group.value };
+      render();
+    });
+    nameCell.append(button);
+  }
+  row.append(nameCell);
+
+  addCell(row, String(stats.count), "number");
+  addCell(row, formatNumber(stats.impressions), "number");
+  addCell(row, formatPercent(stats.ctr, 2), "number");
+  addCell(row, formatDifference(stats.ctrVsChannel), "number");
+  row.append(barCell(stats.ctrVsChannel, scale));
+  addCell(row, formatPercent(stats.avgPercentViewed), "number");
+  addCell(row, formatDifference(stats.viewedVsChannel), "number");
+  addCell(row, flagText(stats));
+  return row;
+}
+
+function flagText(stats) {
+  const flags = [];
+  if (stats.lowConfidence) flags.push(`Low confidence (only ${plural(stats.count, "video")})`);
+  if (stats.drivenByOne) {
+    flags.push(`Driven by one video (${Math.round(stats.topShare * 100)}% of impressions)`);
+  }
+  return flags.length > 0 ? flags.join("; ") : "—";
+}
+
+// A bar that starts at the center line (the channel average) and goes
+// right for above average or left for below. The number is in the
+// "CTR vs channel" column, so the bar is hidden from screen readers.
+function barCell(difference, scale) {
+  const cell = document.createElement("td");
+  const track = document.createElement("div");
+  track.className = "bar-track";
+  track.setAttribute("aria-hidden", "true");
+  if (difference !== null && difference !== undefined) {
+    const bar = document.createElement("div");
+    bar.className = difference >= 0 ? "bar above" : "bar below";
+    bar.style.width = `${Math.min(50, (Math.abs(difference) / scale) * 50)}%`;
+    track.append(bar);
+  }
+  cell.append(track);
+  return cell;
 }
 
 // textContent shows text exactly as written, so a title can never run as code.
@@ -144,6 +261,7 @@ csvInput.addEventListener("change", async () => {
     const newData = { fileName: file.name, videos };
     await chrome.storage.local.set({ [STORAGE.videoData]: newData });
     savedData = newData;
+    filter = null;
     render();
   } catch (error) {
     // Any data that was already loaded stays as it was.
@@ -159,6 +277,7 @@ clearButton.addEventListener("click", async () => {
   await chrome.storage.local.remove([STORAGE.videoData, STORAGE.labels]);
   savedData = null;
   labelCache = {};
+  filter = null;
   showMessage(errorMessage, "");
   resetLabelMessages();
   render();
@@ -262,6 +381,17 @@ for (const cell of headerCells) {
     render();
   });
 }
+
+groupBySelect.addEventListener("change", () => {
+  groupBy = groupBySelect.value;
+  filter = null; // a group from the old grouping no longer applies
+  render();
+});
+
+showAllButton.addEventListener("click", () => {
+  filter = null;
+  render();
+});
 
 async function showWindowDays() {
   const settings = await loadSettings();
