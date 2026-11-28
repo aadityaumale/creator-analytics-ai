@@ -7,20 +7,106 @@ body {
 }
 
 main {
-  max-width: 960px;
+  max-width: 1100px;
   margin: 0 auto;
 }
 
-button {
-  padding: 10px 18px;
+h2 {
+  margin-top: 0;
+  font-size: 1.15rem;
+}
+
+.card {
+  padding: 20px 24px;
+  background: #ffffff;
+  border: 1px solid #d8dce2;
+  border-radius: 8px;
+}
+
+.reminder {
+  padding: 10px 14px;
+  background: #fff6d6;
+  border-left: 4px solid #d99a00;
+}
+
+.error {
+  color: #b3261e;
+}
+
+.results-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.note {
+  color: #57606a;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #ffffff;
+}
+
+th,
+td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid #d8dce2;
+}
+
+th {
+  white-space: nowrap;
+}
+
+.number {
+  text-align: right;
+}
+
+td:not(:first-child) {
+  white-space: nowrap;
+}
+
+tr.below-floor td {
+  color: #767d86;
+  background: #e9ebee;
+}
+
+th button {
+  padding: 0;
   font: inherit;
-  color: #ffffff;
-  background: #1a63d8;
+  font-weight: 600;
+  color: inherit;
+  background: none;
   border: none;
+  cursor: pointer;
+}
+
+th[aria-sort="ascending"] button::after {
+  content: " ▲";
+}
+
+th[aria-sort="descending"] button::after {
+  content: " ▼";
+}
+
+#clear-button {
+  padding: 8px 14px;
+  font: inherit;
+  color: #b3261e;
+  background: #ffffff;
+  border: 1px solid #b3261e;
   border-radius: 6px;
   cursor: pointer;
 }
 
-button:hover {
-  background: #1450b3;
+#clear-button:hover {
+  background: #fdeceb;
 }

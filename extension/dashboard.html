@@ -9,8 +9,47 @@
 <body>
   <main>
     <h1>Creator Analytics AI</h1>
-    <button type="button" id="sign-in-button">Sign in with Google</button>
+
+    <section class="card">
+      <h2>Upload your YouTube Studio data</h2>
+      <p class="reminder">
+        <strong>Check the date range.</strong>
+        Your export must cover the same period as the analysis window, which is
+        the <strong>last 90 days</strong>. Set that date range in YouTube Studio
+        before you export.
+      </p>
+      <p>Unzip the export, then choose <strong>Table data.csv</strong>.</p>
+      <input type="file" id="csv-input" accept=".csv">
+      <p id="error-message" class="error" role="alert" hidden></p>
+    </section>
+
+    <section id="results" hidden>
+      <div class="results-header">
+        <p id="summary"></p>
+        <button type="button" id="clear-button">Clear data</button>
+      </div>
+      <p class="note">
+        Grey rows have fewer than 500 impressions (or none listed).
+        Click a column heading to sort.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-key="title"><button type="button">Title</button></th>
+              <th data-key="publishedSortable"><button type="button">Published</button></th>
+              <th data-key="views" class="number"><button type="button">Views</button></th>
+              <th data-key="impressions" class="number"><button type="button">Impressions</button></th>
+              <th data-key="ctr" class="number"><button type="button">CTR</button></th>
+              <th data-key="avgPercentViewed" class="number"><button type="button">Avg % viewed</button></th>
+            </tr>
+          </thead>
+          <tbody id="video-rows"></tbody>
+        </table>
+      </div>
+    </section>
   </main>
+  <script src="csv.js"></script>
   <script src="dashboard.js"></script>
 </body>
 </html>

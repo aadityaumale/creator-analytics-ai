@@ -2,6 +2,7 @@
 data/
 *.csv
 !sample_data.csv
+*.zip
 
 # Secrets and API keys
 .env
