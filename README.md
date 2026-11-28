@@ -1,6 +1,6 @@
 # Creator Analytics AI
 
-A Chrome extension that checks whether my YouTube videos deliver what their titles promise, and which title themes perform above or below my channel average.
+A Chrome extension that checks whether YouTube videos deliver what their titles promise, and which title themes perform above or below my channel average.
 
 <!--
 Screenshots: add the images to docs/screenshots/, then remove this comment line and the closing one below.
