@@ -1,0 +1,54 @@
+# Creator Analytics AI
+
+A Chrome extension for my own YouTube channel. It pulls video data and transcripts, uses the Claude API to label each title (category, title theme, hook type, the promise the title makes), and checks whether the transcript delivers that promise. It then shows which themes perform above or below my channel average.
+
+## How to work with me
+- I'm a beginner programmer.
+- After creating or changing each file, explain what it does in 2-3 plain sentences.
+- Work in small steps. Stop after each milestone so I can test it in Chrome.
+- After I confirm a milestone works, commit with a clear message and push to `origin main`.
+
+## Security and privacy (strict)
+- I enter the Claude API key on a settings page. Store it in `chrome.storage.local`.
+- Never hardcode keys. Never commit keys, `.env` files, or real channel data.
+- The repo will be public later. The only data file to commit is a synthetic `sample_data.csv`. Never commit my real titles or analytics, including as examples in code, comments, or docs.
+- Before every commit, list the files being committed and flag anything that looks like data or a secret.
+
+## Tech
+- Chrome extension, Manifest V3, plain HTML/CSS/JavaScript.
+- No build step, no frameworks, no CDN scripts (MV3 forbids remote code). Bundle any library locally.
+- The main UI is a full extension page (`dashboard.html`), not a popup, because popups close mid-request.
+- Loaded unpacked in Chrome developer mode only. No Web Store publishing.
+
+## Google sign-in
+- Use `chrome.identity`, trying `getAuthToken` first.
+- My channel is a Brand Account. After sign-in, verify that `channels.list?mine=true` returns the right channel.
+- If it returns the wrong channel, switch to `launchWebAuthFlow`.
+
+## YouTube Data API v3
+- Used for the video list, `captions.list`, and `captions.download`.
+- `captions.download` needs the `youtube.force-ssl` scope and costs 200 quota units per call.
+- Fetch transcripts for the top 20 videos only, ranked by views in the analysis window. Cache them in `chrome.storage.local` and check the cache before downloading.
+- Quota safety: test `captions.download` on one video before fetching more.
+- If auto-generated captions can't be downloaded, fall back to letting me paste a transcript.
+
+## YouTube Analytics API v2
+- Per video: `views`, `averageViewDuration`, `averageViewPercentage`.
+- Also try `videoThumbnailImpressions` and `videoThumbnailImpressionsClickRate`.
+- If those two fail, fall back to a YouTube Studio CSV upload for CTR.
+
+## Claude API
+- Call it directly from the extension with the header `anthropic-dangerous-direct-browser-access: true`.
+- Title labeling: `claude-haiku-5-5`. Transcript promise check: `claude-sonnet-5-5`.
+- Use structured outputs (`output_config.format` with a `json_schema`), with enum fields for labels.
+- Schemas can't set min/max, so clamp numbers in code.
+- Check `stop_reason` before parsing: a refusal or a `max_tokens` cutoff may not match the schema.
+- Find the reply by the `text` block type, not by position, because thinking blocks can come first.
+
+## Scoring
+- Scores come from real YouTube data, never from Claude. Claude only labels titles and checks promises.
+- Compare each theme's pooled CTR and retention with the channel average.
+- Pooled means weighted by volume (CTR by impressions, retention by views), not a plain average of per-video percentages.
+- Analysis window: the last 90 days by default, configurable on the settings page.
+- Impression floor: 500 impressions in the analysis window. Videos below it are excluded from theme scores but still listed.
+- Low confidence: flag a theme with fewer than 3 videos that meet the floor.
