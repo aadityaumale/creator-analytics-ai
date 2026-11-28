@@ -8,15 +8,19 @@
 </head>
 <body>
   <main>
-    <h1>Creator Analytics AI</h1>
+    <header class="page-header">
+      <h1>Creator Analytics AI</h1>
+      <a href="settings.html">Settings</a>
+    </header>
 
     <section class="card">
       <h2>Upload your YouTube Studio data</h2>
       <p class="reminder">
         <strong>Check the date range.</strong>
         Your export must cover the same period as the analysis window, which is
-        the <strong>last 90 days</strong>. Set that date range in YouTube Studio
-        before you export.
+        the <strong>last <span id="window-days">90</span> days</strong>. Set that
+        date range in YouTube Studio before you export. You can change the window
+        in Settings.
       </p>
       <p>Unzip the export, then choose <strong>Table data.csv</strong>.</p>
       <input type="file" id="csv-input" accept=".csv">
@@ -26,11 +30,25 @@
     <section id="results" hidden>
       <div class="results-header">
         <p id="summary"></p>
-        <button type="button" id="clear-button">Clear data</button>
+        <div class="actions">
+          <button type="button" id="label-button" class="btn">Label titles</button>
+          <button type="button" id="clear-button" class="btn btn-danger">Clear data</button>
+        </div>
       </div>
+
+      <div id="label-confirm" class="card confirm" hidden>
+        <p id="label-confirm-text"></p>
+        <div class="actions">
+          <button type="button" id="label-start" class="btn">Start labeling</button>
+          <button type="button" id="label-cancel" class="btn btn-secondary">Cancel</button>
+        </div>
+      </div>
+      <p id="label-status" role="status" hidden></p>
+      <p id="label-error" class="error" role="alert" hidden></p>
+
       <p class="note">
-        Grey rows have fewer than 500 impressions (or none listed).
-        Click a column heading to sort.
+        Grey rows have fewer than 500 impressions (or none listed) and aren't labeled.
+        Click a column heading to sort. Clear data also removes saved labels.
       </p>
       <div class="table-wrap">
         <table>
@@ -42,6 +60,10 @@
               <th data-key="impressions" class="number"><button type="button">Impressions</button></th>
               <th data-key="ctr" class="number"><button type="button">CTR</button></th>
               <th data-key="avgPercentViewed" class="number"><button type="button">Avg % viewed</button></th>
+              <th data-key="category"><button type="button">Category</button></th>
+              <th data-key="title_theme"><button type="button">Theme</button></th>
+              <th data-key="hook_type"><button type="button">Hook</button></th>
+              <th data-key="promise"><button type="button">Promise</button></th>
             </tr>
           </thead>
           <tbody id="video-rows"></tbody>
@@ -49,7 +71,10 @@
       </div>
     </section>
   </main>
+  <script src="common.js"></script>
   <script src="csv.js"></script>
+  <script src="claude.js"></script>
+  <script src="labels.js"></script>
   <script src="dashboard.js"></script>
 </body>
 </html>

@@ -9,7 +9,7 @@ A Chrome extension for my own YouTube channel. It takes video data from a YouTub
 - After I confirm a milestone works, commit with a clear message and push to `origin main`.
 
 ## Security and privacy (strict)
-- I enter the Claude API key on a settings page. Store it in `chrome.storage.local`.
+- I enter the Claude API key on a settings page. Store it in `chrome.storage.local`. Never log or display the full key; show only its last 4 characters.
 - Never hardcode keys. Never commit keys, `.env` files, or real channel data.
 - The repo will be public later. The only data file to commit is a synthetic `sample_data.csv`. Never commit my real titles or analytics, including as examples in code, comments, or docs.
 - Before every commit, list the files being committed and flag anything that looks like data or a secret.
@@ -32,12 +32,19 @@ A Chrome extension for my own YouTube channel. It takes video data from a YouTub
 - Promise check: no fixed top-20 limit. I choose which videos to check. Show the estimated Claude API cost before running it.
 
 ## Claude API
-- Call it directly from the extension with the header `anthropic-dangerous-direct-browser-access: true`.
+- Call it directly from the extension. Headers: `x-api-key`, `anthropic-version: 2023-06-01`, `content-type: application/json`, `anthropic-dangerous-direct-browser-access: true`.
 - Title labeling: `claude-haiku-5-5`. Transcript promise check: `claude-sonnet-5-5`.
 - Use structured outputs (`output_config.format` with a `json_schema`), with enum fields for labels.
 - Schemas can't set min/max, so clamp numbers in code.
 - Check `stop_reason` before parsing: a refusal or a `max_tokens` cutoff may not match the schema.
 - Find the reply by the `text` block type, not by position, because thinking blocks can come first.
+
+## Title labeling
+- Only label videos at or above the impression floor. Show the video count and estimated cost before running.
+- Batches of about 25 titles, effort `low`. Match results back by `video_id`. Trim the promise to 120 characters in code.
+- Cache labels in `chrome.storage.local`. A label is reused only if the video ID, title and `LABEL_LIST_VERSION` all match.
+- The enum lists in `extension/labels.js` are tuned for a tech news and commentary channel (privacy, policy, big-company decisions). Make them configurable later. Every list includes `other`.
+- Bump `LABEL_LIST_VERSION` whenever a list or its descriptions change. Examples in code use invented titles only.
 
 ## Scoring
 - Scores come from real YouTube data, never from Claude. Claude only labels titles and checks promises.

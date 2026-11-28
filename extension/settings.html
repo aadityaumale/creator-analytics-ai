@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Settings – Creator Analytics AI</title>
+  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="settings.css">
+</head>
+<body>
+  <main class="narrow">
+    <header class="page-header">
+      <h1>Settings</h1>
+      <a href="dashboard.html">Back to dashboard</a>
+    </header>
+
+    <section class="card">
+      <h2>Claude API key</h2>
+      <p id="key-status">Loading…</p>
+      <div class="field">
+        <label for="key-input" class="visually-hidden">Claude API key</label>
+        <input type="password" id="key-input" autocomplete="off" spellcheck="false"
+               placeholder="Paste your key (starts with sk-ant-)">
+      </div>
+      <div class="actions">
+        <button type="button" id="save-key-button" class="btn">Save key</button>
+        <button type="button" id="test-key-button" class="btn btn-secondary">Test key</button>
+        <button type="button" id="remove-key-button" class="btn btn-danger">Remove key</button>
+      </div>
+      <p id="key-message" role="status" hidden></p>
+      <p class="hint">
+        The key is saved only in this Chrome profile and is sent only to
+        api.anthropic.com. It isn't encrypted, so anyone who can use this
+        Chrome profile could read it. Test key checks the key for free; it
+        can't tell whether your account has credit.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>Analysis window</h2>
+      <div class="field">
+        <label for="window-input">Analyze the last</label>
+        <input type="number" id="window-input" min="7" max="365" step="1">
+        <span>days</span>
+        <button type="button" id="save-window-button" class="btn">Save</button>
+      </div>
+      <p id="window-message" role="status" hidden></p>
+      <p class="reminder">
+        <strong>Check the date range.</strong>
+        Your YouTube Studio export must cover the same period:
+        the <strong>last <span id="window-days-text">90</span> days</strong>.
+        Set that date range in YouTube Studio before you export.
+      </p>
+    </section>
+  </main>
+  <script src="common.js"></script>
+  <script src="claude.js"></script>
+  <script src="settings.js"></script>
+</body>
+</html>

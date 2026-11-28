@@ -1,0 +1,44 @@
+/* Extra styles for the settings page. It also uses dashboard.css. */
+
+main.narrow {
+  max-width: 720px;
+}
+
+.field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.field input {
+  padding: 8px 10px;
+  font: inherit;
+  border: 1px solid #c4c9d0;
+  border-radius: 6px;
+}
+
+#key-input {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+
+#window-input {
+  width: 6rem;
+}
+
+.hint {
+  color: #57606a;
+  font-size: 0.9rem;
+}
+
+/* Hidden on screen but still read by screen readers. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

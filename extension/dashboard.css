@@ -7,8 +7,20 @@ body {
 }
 
 main {
-  max-width: 1100px;
+  max-width: 1400px;
   margin: 0 auto;
+}
+
+a {
+  color: #1a63d8;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 16px;
 }
 
 h2 {
@@ -17,10 +29,15 @@ h2 {
 }
 
 .card {
+  margin-bottom: 24px;
   padding: 20px 24px;
   background: #ffffff;
   border: 1px solid #d8dce2;
   border-radius: 8px;
+}
+
+.confirm {
+  border-color: #1a63d8;
 }
 
 .reminder {
@@ -33,16 +50,61 @@ h2 {
   color: #b3261e;
 }
 
+.note {
+  color: #57606a;
+}
+
 .results-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
   gap: 16px;
-  margin-top: 24px;
 }
 
-.note {
-  color: #57606a;
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn {
+  padding: 8px 14px;
+  font: inherit;
+  color: #ffffff;
+  background: #1a63d8;
+  border: 1px solid #1a63d8;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.btn:hover:not(:disabled) {
+  background: #1450b3;
+}
+
+.btn-secondary {
+  color: #1f2328;
+  background: #ffffff;
+  border-color: #c4c9d0;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: #eef0f3;
+}
+
+.btn-danger {
+  color: #b3261e;
+  background: #ffffff;
+  border-color: #b3261e;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #fdeceb;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .table-wrap {
@@ -59,19 +121,17 @@ th,
 td {
   padding: 10px 12px;
   text-align: left;
+  white-space: nowrap;
   border-bottom: 1px solid #d8dce2;
 }
 
-th {
-  white-space: nowrap;
+td.wrap {
+  min-width: 14rem;
+  white-space: normal;
 }
 
 .number {
   text-align: right;
-}
-
-td:not(:first-child) {
-  white-space: nowrap;
 }
 
 tr.below-floor td {
@@ -95,18 +155,4 @@ th[aria-sort="ascending"] button::after {
 
 th[aria-sort="descending"] button::after {
   content: " ▼";
-}
-
-#clear-button {
-  padding: 8px 14px;
-  font: inherit;
-  color: #b3261e;
-  background: #ffffff;
-  border: 1px solid #b3261e;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-#clear-button:hover {
-  background: #fdeceb;
 }

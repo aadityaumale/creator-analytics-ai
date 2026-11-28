@@ -4,6 +4,8 @@
   "version": "0.1.0",
   "description": "See which title themes perform above or below my YouTube channel average.",
   "permissions": ["storage"],
+  "host_permissions": ["https://api.anthropic.com/*"],
+  "options_page": "settings.html",
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
