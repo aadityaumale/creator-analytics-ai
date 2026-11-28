@@ -16,6 +16,7 @@ A Chrome extension for my own YouTube channel. It pulls video data and transcrip
 
 ## Tech
 - Chrome extension, Manifest V3, plain HTML/CSS/JavaScript.
+- The extension lives in `extension/`. The repo root also has room for a README, `analysis/`, and sample data.
 - No build step, no frameworks, no CDN scripts (MV3 forbids remote code). Bundle any library locally.
 - The main UI is a full extension page (`dashboard.html`), not a popup, because popups close mid-request.
 - Loaded unpacked in Chrome developer mode only. No Web Store publishing.
@@ -36,6 +37,7 @@ A Chrome extension for my own YouTube channel. It pulls video data and transcrip
 - Per video: `views`, `averageViewDuration`, `averageViewPercentage`.
 - Also try `videoThumbnailImpressions` and `videoThumbnailImpressionsClickRate`.
 - If those two fail, fall back to a YouTube Studio CSV upload for CTR.
+- The CSV's date range must match the analysis window. Show a reminder about this on both the CSV upload and settings screens.
 
 ## Claude API
 - Call it directly from the extension with the header `anthropic-dangerous-direct-browser-access: true`.
@@ -50,5 +52,5 @@ A Chrome extension for my own YouTube channel. It pulls video data and transcrip
 - Compare each theme's pooled CTR and retention with the channel average.
 - Pooled means weighted by volume (CTR by impressions, retention by views), not a plain average of per-video percentages.
 - Analysis window: the last 90 days by default, configurable on the settings page.
-- Impression floor: 500 impressions in the analysis window. Videos below it are excluded from theme scores but still listed.
+- Impression floor: 500 impressions in the analysis window. Videos below it are excluded from theme scores and the channel average (both CTR and retention), but still listed.
 - Low confidence: flag a theme with fewer than 3 videos that meet the floor.

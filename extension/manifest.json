@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Creator Analytics AI",
+  "version": "0.1.0",
+  "description": "See which title themes perform above or below my YouTube channel average.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "Open Creator Analytics AI",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}
